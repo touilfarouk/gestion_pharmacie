@@ -1,0 +1,284 @@
+apt update
+apt install python3-venv
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+pip install flask flask-mqtt paho-mqtt wheel
+
+
+sudo apt update
+sudo apt install -y mosquitto mosquitto-clients
+sudo systemctl enable mosquitto
+sudo systemctl start mosquitto
+
+# Create necessary directories with proper permissions
+sudo mkdir -p /run/mosquitto
+sudo mkdir -p /var/lib/mosquitto
+sudo mkdir -p /var/log/mosquitto
+sudo chown mosquitto:mosquitto /run/mosquitto
+sudo chown mosquitto:mosquitto /var/lib/mosquitto
+sudo chown mosquitto:mosquitto /var/log/mosquitto
+
+# Stop any running instances
+sudo /etc/init.d/mosquitto stop
+
+# Start Mosquitto with the new configuration
+sudo /etc/init.d/mosquitto start
+
+# create a service file
+sudo nano /etc/systemd/system/mosquitto-test.service
+
+[Unit]
+Description=Custom Mosquitto MQTT Broker
+After=network.target
+
+[Service]
+ExecStart=/usr/sbin/mosquitto -c /etc/mosquitto/mosquitto-test.conf
+Restart=always
+User=mosquitto
+Group=mosquitto
+
+[Install]
+WantedBy=multi-user.target
+
+sudo systemctl daemon-reload
+sudo systemctl enable mosquitto-test
+sudo systemctl start mosquitto-test
+sudo systemctl status mosquitto-test
+
+# Check if Mosquitto is running
+ps aux | grep mosquitto | grep -v grep
+
+# Test with subscriber in one terminal
+mosquitto_sub -h localhost -t test/topic
+
+# Test with publisher in another terminal
+mosquitto_pub -h localhost -t test/topic -m "Hello MQTT"
+
+# View logs if needed
+sudo cat /var/log/mosquitto/mosquitto.log
+
+# Check if the service starts on boot
+sudo update-rc.d mosquitto enable
+
+# Restart the service after configuration changes
+sudo /etc/init.d/mosquitto restart
+
+# Test retained messages
+mosquitto_pub -h localhost -t persistent/topic -m "This message is retained" -r
+
+# Test different QoS levels
+mosquitto_pub -h localhost -t qos/topic -m "QoS level 1 message" -q 1
+
+---------------------------------------------------------------------
+sudo apt install inkscape potrace
+sudo apt install xvfb
+xvfb-run inkscape touilfarouk.png --export-type=svg --export-filename=touilfarouk.svg
+-------------------------------------------------------------------------------------
+sudo apt update
+sudo apt install mariadb-server -y
+
+
+sudo systemctl start mysql
+sudo systemctl enable mysql
+
+sudo systemctl start mysql
+sudo systemctl enable mysql
+
+sudo mysql_secure_installation
+Follow the prompts:
+Set root password: Yes
+Remove anonymous users: Yes
+Disallow remote root login: No (since you want remote access)
+Remove test database: Yes
+Reload privileges: Yes
+
+sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
+Change it to:
+bind-address = 0.0.0.0
+
+sudo systemctl restart mysql
+sudo mysql -u root -p
+Create a new user that can connect from your remote machine:
+CREATE USER 'remote_user'@'%' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON *.* TO 'remote_user'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+EXIT;
+
+sudo ufw allow 3306/tcp
+sudo ufw reload
+
+mysql -u root -p -e "CREATE DATABASE your_database_name;"
+mysql -u root -p your_database_name < /path/to/yourfile.sql
+
+mysql -h 192.168.100.12 -u remote_user -p
+-----------------------mariadb------------------------------------
+1. Install MariaDB
+sh
+Copier
+Modifier
+sudo apt update
+sudo apt install mariadb-server -y
+2. Start and Enable MariaDB
+sh
+Copier
+Modifier
+sudo /etc/init.d/mariadb start
+sudo update-rc.d mariadb defaults
+sudo update-rc.d mariadb enable
+3. Secure MariaDB
+sh
+Copier
+Modifier
+sudo mysql_secure_installation
+Follow the prompts:
+
+Set root password: Yes
+
+Remove anonymous users: Yes
+
+Disallow remote root login: No (since you want remote access)
+
+Remove test database: Yes
+
+Reload privileges: Yes
+
+4. Allow Remote Access
+Edit the MariaDB configuration file:
+
+sh
+Copier
+Modifier
+sudo nano /etc/mysql/mariadb.conf.d/50-server.cnf
+Find the line:
+
+ini
+Copier
+Modifier
+bind-address = 127.0.0.1
+Change it to:
+
+ini
+Copier
+Modifier
+bind-address = 0.0.0.0
+Save and exit (CTRL+X, then Y, then ENTER).
+
+Restart MariaDB:
+
+sh
+Copier
+Modifier
+sudo systemctl restart mariadb
+5. Create a Remote User
+Log into MariaDB:
+
+sh
+Copier
+Modifier
+sudo mariadb -u root -p
+Run these SQL commands:
+
+sql
+Copier
+Modifier
+CREATE USER 'remote_user'@'%' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON *.* TO 'remote_user'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+EXIT;
+6. Allow MariaDB Through Firewall
+sh
+Copier
+Modifier
+sudo ufw allow 3306/tcp
+sudo ufw reload
+7. Create and Import a Database
+sh
+Copier
+Modifier
+mysql -u root -p -e "CREATE DATABASE food_delivery;"
+mysql -u root -p your_database_name < /path/to/yourfile.sql
+8. Test Remote Connection
+From another machine, try:
+
+sh
+Copier
+Modifier
+mysql -h 192.168.100.12 -u farouk -p
+----------------------------------------------------------------------
+Fixing "Release File Not Valid Yet" Error in Ubuntu
+If you've ever run sudo apt update on Ubuntu and encountered errors like:
+E: Release file for http://security.ubuntu.com/ubuntu/dists/jammy-security/InRelease is not valid yet (invalid for another 11h 4min 10s). Updates for this repository will not be applied.
+…then your system’s clock is likely out of sync. This happens because Ubuntu’s package repositories use timestamps to ensure updates are delivered securely, and if your machine’s time is wrong, apt will refuse to proceed.
+
+Why Does This Happen?
+The error occurs when:
+
+Your system clock is set to a time in the past.
+
+Your timezone or NTP (Network Time Protocol) sync is misconfigured.
+
+You’re running Ubuntu in a virtual machine with incorrect time settings.
+
+How to Fix It
+1. Check the Current System Time
+Run:
+
+bash
+Copy
+date
+If the displayed time is incorrect, proceed to sync it.
+
+2. Enable NTP Synchronization
+Ubuntu uses systemd-timesyncd by default. Ensure it’s active:
+
+bash
+Copy
+sudo timedatectl set-ntp on
+sudo systemctl restart systemd-timesyncd
+3. Verify Time Sync
+Check if the time is now correct:
+
+bash
+Copy
+timedatectl
+You should see NTP service: active and the correct time.
+
+4. Retry the Update
+Run the update again:
+
+bash
+Copy
+sudo apt update && sudo apt upgrade
+5. If the Problem Persists
+Restart your system:
+
+bash
+Copy
+sudo reboot
+Manually set the time (if NTP fails):
+
+bash
+Copy
+sudo date -s "YYYY-MM-DD HH:MM:SS"
+Bonus: Fixing Time in Virtual Machines
+If you’re using a VM (like VirtualBox), ensure:
+
+Guest Additions are installed.
+
+The VM syncs time with the host machine.
+
+For VirtualBox, run:
+
+bash
+Copy
+sudo apt install virtualbox-guest-utils
+Conclusion
+Most "Release file not valid yet" errors are due to incorrect system time. Enabling NTP sync usually resolves the issue. If not, manually setting the time or checking VM configurations should help.
+
+Now your apt updates should work smoothly! 🚀
+
+Got any other Linux issues? Drop them in the comments!
+
+Written by [Your Name] – Linux enthusiast and problem solver.
+Follow for more tech tips!
